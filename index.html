@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📸 Photobooth Studio</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Pacifico&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app">
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+        <h1>📸 Photobooth Studio dành cho Bảo Hân</h1>
+        <p class="subtitle">Chọn khung → Chụp ảnh → Tải về!</p>
+    </header>
+
+    <!-- ===== STEPS INDICATOR ===== -->
+    <div class="steps">
+        <div class="step active" data-step="1"><span>1</span> Chọn khung</div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2"><span>2</span> Chụp ảnh</div>
+        <div class="step-line"></div>
+        <div class="step" data-step="3"><span>3</span> Tải về</div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- STEP 1: CHỌN KHUNG -->
+    <!-- ================================================================ -->
+    <section id="step1" class="section">
+        <h2 class="section-title">🖼️ Chọn khung ảnh</h2>
+
+        <div id="frameGrid" class="frame-grid">
+            <!-- JS sẽ render các khung ở đây -->
+        </div>
+
+        <!-- Tùy chỉnh -->
+        <div class="custom-section">
+            <h3>✨ Hoặc tạo khung riêng</h3>
+            <div class="custom-buttons">
+                <button class="btn btn-designer" onclick="openDesigner()">
+                    🎨 Thiết kế khung mới
+                </button>
+                <button class="btn btn-upload" onclick="document.getElementById('uploadInput').click()">
+                    📤 Upload ảnh khung (PNG)
+                </button>
+                <input type="file" id="uploadInput" accept="image/png,image/jpeg,image/webp"
+                       onchange="handleUploadFrame(event)" hidden>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- STEP 2: CHỤP ẢNH -->
+    <!-- ================================================================ -->
+    <section id="step2" class="section hidden">
+        <div class="step2-header">
+            <button class="btn btn-back" onclick="goToStep(1)">← Đổi khung</button>
+            <h2 id="captureTitle">📸 Chụp ảnh 0/4</h2>
+        </div>
+
+        <div class="capture-layout">
+            <!-- Camera -->
+            <div class="camera-side">
+                <div class="camera-box">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="captureCanvas" style="display:none"></canvas>
+                    <div id="countdown" class="countdown hidden"></div>
+                    <div id="flash" class="flash"></div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-bar">
+                    <button class="fbtn active" onclick="setFilter('none',this)">Gốc</button>
+                    <button class="fbtn" onclick="setFilter('grayscale(100%)',this)">B&W</button>
+                    <button class="fbtn" onclick="setFilter('sepia(80%)',this)">Sepia</button>
+                    <button class="fbtn" onclick="setFilter('brightness(1.2) saturate(1.4)',this)">Vivid</button>
+                    <button class="fbtn" onclick="setFilter('contrast(1.5)',this)">Drama</button>
+                    <button class="fbtn" onclick="setFilter('hue-rotate(30deg) saturate(1.3)',this)">Warm</button>
+                </div>
+
+                <!-- Nút chụp -->
+                <button id="btnCapture" class="btn-shutter" onclick="captureNext()">
+                    <div class="shutter-inner"></div>
+                </button>
+                <p class="hint">Nhấn <kbd>Space</kbd> để chụp</p>
+            </div>
+
+            <!-- Preview khung -->
+            <div class="preview-side">
+                <h3>Xem trước</h3>
+                <canvas id="previewCanvas" class="preview-canvas"></canvas>
+                <button id="btnReset" class="btn btn-reset hidden" onclick="resetCapture()">
+                    🔄 Chụp lại từ đầu
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- STEP 3: KẾT QUẢ -->
+    <!-- ================================================================ -->
+    <section id="step3" class="section hidden">
+        <h2 class="section-title">🎉 Ảnh của bạn đã sẵn sàng!</h2>
+
+        <div class="result-layout">
+            <canvas id="resultCanvas" class="result-canvas"></canvas>
+
+            <div class="result-actions">
+                <button class="btn btn-download-big" onclick="downloadResult()">
+                    💾 Tải về máy
+                </button>
+                <button class="btn btn-retake" onclick="retakePhotos()">
+                    🔄 Chụp lại
+                </button>
+                <button class="btn btn-newframe" onclick="goToStep(1)">
+                    🖼️ Chọn khung khác
+                </button>
+            </div>
+        </div>
+
+        <!-- Gallery -->
+        <div class="gallery-box">
+            <h3>📷 Bộ sưu tập</h3>
+            <div id="gallery" class="gallery"></div>
+        </div>
+    </section>
+</div>
+
+<!-- ================================================================ -->
+<!-- MODAL: THIẾT KẾ KHUNG -->
+<!-- ================================================================ -->
+<div id="designerModal" class="modal">
+    <div class="modal-content designer-modal">
+        <div class="modal-head">
+            <h2>🎨 Thiết kế khung ảnh</h2>
+            <button class="close-btn" onclick="closeDesigner()">×</button>
+        </div>
+
+        <div class="designer-body">
+            <!-- Options -->
+            <div class="designer-opts">
+                <div class="opt-group">
+                    <label>📐 Số ảnh</label>
+                    <div class="opt-row">
+                        <button class="lo-btn active" onclick="dSetLayout(1,this)">1</button>
+                        <button class="lo-btn" onclick="dSetLayout(2,this)">2</button>
+                        <button class="lo-btn" onclick="dSetLayout(3,this)">3</button>
+                        <button class="lo-btn" onclick="dSetLayout(4,this)">4</button>
+                        <button class="lo-btn" onclick="dSetLayout(6,this)">6</button>
+                    </div>
+                </div>
+
+                <div class="opt-group">
+                    <label>🎨 Màu nền</label>
+                    <div class="opt-row">
+                        <input type="color" id="dBg1" value="#fce4ec" oninput="dUpdate()">
+                        <label class="cb"><input type="checkbox" id="dGradient" onchange="dUpdate()"> Gradient</label>
+                        <input type="color" id="dBg2" value="#f8bbd0" oninput="dUpdate()">
+                    </div>
+                </div>
+
+                <div class="opt-group">
+                    <label>🔲 Viền ảnh</label>
+                    <div class="opt-row">
+                        <input type="color" id="dBorder" value="#ffffff" oninput="dUpdate()">
+                        <input type="range" id="dBorderW" min="0" max="20" value="8" oninput="dUpdate()">
+                        <span id="dBorderWVal">8px</span>
+                    </div>
+                </div>
+
+                <div class="opt-group">
+                    <label>⭕ Bo góc</label>
+                    <input type="range" id="dRadius" min="0" max="30" value="8" oninput="dUpdate()">
+                    <span id="dRadiusVal">8px</span>
+                </div>
+
+                <div class="opt-group">
+                    <label>✏️ Tiêu đề trên</label>
+                    <div class="opt-row">
+                        <input type="text" id="dTitle" value="PHOTOBOOTH" oninput="dUpdate()" placeholder="Tiêu đề...">
+                        <input type="color" id="dTitleColor" value="#e91e63" oninput="dUpdate()">
+                    </div>
+                </div>
+
+                <div class="opt-group">
+                    <label>✏️ Chữ dưới</label>
+                    <div class="opt-row">
+                        <input type="text" id="dFooter" value="" oninput="dUpdate()" placeholder="Ngày, sự kiện...">
+                        <input type="color" id="dFooterColor" value="#999999" oninput="dUpdate()">
+                    </div>
+                </div>
+
+                <div class="opt-group">
+                    <label>✨ Trang trí</label>
+                    <div class="opt-row deco-row">
+                        <button class="dc-btn active" onclick="dSetDeco('none',this)">❌</button>
+                        <button class="dc-btn" onclick="dSetDeco('hearts',this)">❤️</button>
+                        <button class="dc-btn" onclick="dSetDeco('stars',this)">⭐</button>
+                        <button class="dc-btn" onclick="dSetDeco('confetti',this)">🎊</button>
+                        <button class="dc-btn" onclick="dSetDeco('sparkles',this)">✨</button>
+                        <button class="dc-btn" onclick="dSetDeco('flowers',this)">🌸</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="designer-preview">
+                <canvas id="designerCanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="modal-foot">
+            <button class="btn btn-save-frame" onclick="saveDesignerFrame()">✅ Lưu khung này</button>
+            <button class="btn btn-cancel" onclick="closeDesigner()">Hủy</button>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
